@@ -303,10 +303,10 @@ def _android_build_apk(env, src, name, output_dir, libs, ctx, android_dir=None, 
 def _get_static_stdlib_flags():
     """Return per-compiler flags to link the C++ stdlib statically.
 
-    Returns [] when it is already handled globally (build_static_libs, musl)
+    Returns [] when it is already handled globally (build_static_libs)
     or when the compiler/platform embeds its stdlib unconditionally (em, zig, ndk).
     """
-    if builder.build_static_libs or builder.libc == "musl":
+    if builder.build_static_libs:
         return []
     compiler = builder.build_compiler
     if compiler in ("gcc", "mingw"):

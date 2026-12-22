@@ -237,7 +237,8 @@ make libc=musl machine=aarch64    # aarch64
 ```
 
 Gotchas:
-- Adds `-static-libgcc -static-libstdc++` (host libstdc++ is glibc-linked)
+- Shared builds link `libstdc++.so.6` and `libgcc_s.so.1` dynamically: a static copy in each `.so` aborts on exceptions that cross them. Development builds find the toolchain's copies through RPATH (the host ones are glibc-linked)
+- Packages embed neither: the target installs them (Alpine: `apk add libstdc++`), from a gcc at least as recent as the toolchain's
 - Several libs are excluded from linking (built into musl): `pthread`, `m`, `dl`, `rt`, `crypt`, `util`, `xnet`, `resolv`
 - vcpkg `dbus` default features disabled (systemd doesn't build on musl)
 - Triplets generated dynamically from `architectures.py` — no static `.cmake` needed

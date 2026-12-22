@@ -22,13 +22,6 @@ def load_in_env(env):
     if cpu_flags:
         env.Append(CPPFLAGS = cpu_flags)
 
-    # For musl builds, always link libstdc++ and libgcc statically
-    # because host system's libstdc++ is built for glibc
-    if builder.libc == "musl":
-        env.Append(
-            LINKFLAGS = ["-static-libgcc", "-static-libstdc++"]
-        )
-
     if builder.build_asan:
         gcc_asan_flags = [
             "-fsanitize=address", # With gcc - has leak enabled by default

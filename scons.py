@@ -245,8 +245,7 @@ if not verbose:
 rpath_extra_dirs = []
 if not distribution \
     and not compiler in ("mingw", "em", "ndk"):
-    # vcpkg extlibs need libstdc++.so.6; under musl the loader would grab the host's
-    # glibc one and fail relocations, so point RPATH at the musl toolchain's libstdc++.
+    # musl: the loader would grab the host's glibc libstdc++.so.6 and fail relocations
     if builder.libc == "musl" and not builder.build_static_libs:
         libstdcxx_dir = builder.probe_libstdcxx_dir()
         if libstdcxx_dir:
