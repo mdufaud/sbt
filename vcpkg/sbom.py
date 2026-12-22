@@ -11,7 +11,7 @@ from urllib.parse import quote
 from sbt.vcpkg import licenses as vcpkg_licenses
 
 
-def _read_installed_packages(vcpkg_installed_path: str, triplet: str) -> dict[str, str]:
+def read_installed_packages(vcpkg_installed_path: str, triplet: str) -> dict[str, str]:
     status_path = os.path.join(vcpkg_installed_path, "vcpkg", "status")
     try:
         with open(status_path, encoding="utf-8") as f:
@@ -52,7 +52,7 @@ def build_sbom(
     overlay_ports_path: tuple[str, ...],
     vcpkg_ports_path: str,
 ) -> dict:
-    packages = _read_installed_packages(vcpkg_installed_path, triplet)
+    packages = read_installed_packages(vcpkg_installed_path, triplet)
     components = []
     for name, version in sorted(packages.items()):
         license_id = vcpkg_licenses.get_port_license(name, overlay_ports_path, vcpkg_ports_path)

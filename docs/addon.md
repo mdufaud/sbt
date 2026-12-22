@@ -222,6 +222,8 @@ Order of operations per port: `remove_patches` → `patches` → `manifest` → 
 Rules:
 - A port may appear in `vcpkg_ports` **or** have a manual `overlay-ports/<port>/` — not both
   (SBT errors).
+- An `extlibs` version different from the version of the generated overlay port is an error:
+  vcpkg ignores the pin for overlay ports. The port revision (`#n`) is not compared.
 - A `patches` entry needs a source-extract call producing `SOURCE_PATH`; if absent, SBT errors
   (use a `recipe_patch` instead).
 - A missing `recipe_patch` file, or one that fails to apply, errors loud.

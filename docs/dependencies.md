@@ -160,6 +160,7 @@ make dep test=1 demo=1         # Both
 make dep bench                 # Release test + bench deps (gtest, benchmark) for make bench
 make dep licenses              # Print SPDX data and write <build_path>/security/licenses.json
 make dep sbom                  # Write <build_path>/security/sbom.cdx.json (CycloneDX 1.5)
+make dep cve                   # Print published CVEs and write <build_path>/security/cve.json
 ```
 
 `make dep licenses` reports licenses for installed vcpkg ports and warns about copyleft
@@ -169,8 +170,8 @@ Path change: the report moved from `<build_path>/vcpkg/licenses.json` to
 `<build_path>/security/licenses.json`. Consumers reading the old path must update it.
 
 `security/` lives inside the build variant, next to `coverage/` and `dist/`, e.g.
-`build/x86_64-linux-gnu/gcc-16/fast/shared/security/`. Both `licenses.json` and
-`sbom.cdx.json` are written there.
+`build/x86_64-linux-gnu/gcc-16/fast/shared/security/`. `licenses.json`,
+`sbom.cdx.json` and `cve.json` are written there.
 
 `make dep sbom` writes a CycloneDX 1.5 SBOM with one component per installed vcpkg port
 (name and version from `vcpkg_installed/vcpkg/status` for the build triplet, SPDX license from the
@@ -178,6 +179,31 @@ port's `vcpkg.json`, `pkg:generic` purl). Ports without a license in vcpkg are r
 It has no hashes and no CPE, so CVE matchers relying on CPE will miss ports. Dependencies
 outside vcpkg (system packages, pkg-configs, hand-listed `.a` in cross builds) are not listed.
 `make dist tar` and `make dist apt` embed it when present.
+
+### CVE report
+
+`make dep cve` looks up every installed vcpkg port of the build triplet in the
+[OSV](https://osv.dev) database. It needs `git`, `curl` and network access, and sends only port
+names, versions, upstream commits and CVE ids.
+
+| `source` | Meaning |
+|----------|---------|
+| `exact` | The portfile uses `vcpkg_from_github` or `vcpkg_from_gitlab` and the version has an upstream tag: OSV was asked about that commit. |
+| `debian` | No such commit: the entries come from the Debian 14 security tracker, compared by version number. Their ids start with `DEBIAN-`. |
+| `exact+debian` | The commit was looked up, and Debian lists CVEs that OSV cannot match to a commit of that repository. |
+| `none` | Neither source knows the port. |
+
+The `cve` column is `?` (`null` in `cve.json`), never `0`, when no source knows the port or when a
+request failed. The command exits non-zero only when a request failed, never because CVEs were
+found; the failed component has an `error` field in `cve.json`.
+
+`severity` is the worst published rating among the ids. Records rated only with CVSS 4.0, or not
+rated, count as `unknown` and never raise it.
+
+**Limit:** the report repeats what is published. It does not prove that a component is safe: a
+count of `0` means that no database links a CVE to that version. For example, no database flags
+libwebsockets 4.5.2 for CVE-2026-19773, although its source has the flaw. In the other direction,
+a `patches` entry that backports a fix does not remove the CVE from the report.
 
 ### Cross-compilation
 
@@ -201,6 +227,7 @@ make dep update                # Update vcpkg itself
 make dep install <name>        # Install a package manually
 make dep licenses              # Write an SPDX license report
 make dep sbom                  # Write a CycloneDX SBOM
+make dep cve                   # Report published CVEs of installed ports
 ```
 
 ## How it works internally

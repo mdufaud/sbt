@@ -575,6 +575,7 @@ overlap; the total `build succeeded (took ...)` also counts configuration time.
 | `fclean` | Remove build outputs, distributions, dependency installs, caches, and `.sconsign.dblite`. |
 | `dep licenses` | Print installed vcpkg port licenses and write the JSON report. |
 | `dep sbom` | Write the CycloneDX SBOM of installed vcpkg ports to `security/sbom.cdx.json`. |
+| `dep cve` | Print the published CVEs of installed vcpkg ports and write `security/cve.json`. Fails only when a request failed. |
 
 The `scripts/cli_helper.py` command-line helper also supports `keys`, `dump`, `compiler`,
 `platform`, `machine`, `mode`, `termux`, `path`, `modules_path`, `static`, `triplet`,

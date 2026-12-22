@@ -74,7 +74,7 @@ def _is_commented(text: str, idx: int) -> bool:
     return "#" in text[line_start:idx]
 
 
-def _find_source_path_call(text: str):
+def find_source_path_call(text: str):
     """
     Locate the extract call producing the variable SOURCE_PATH.
     Returns (open_idx, close_idx) of its argument block, or None.
@@ -104,7 +104,7 @@ def _inject_patches(text: str, basenames: list[str]) -> str | None:
     Merge basenames into the SOURCE_PATH extract call's PATCHES list.
     Returns the new portfile text, or None if no extract call was found.
     """
-    found = _find_source_path_call(text)
+    found = find_source_path_call(text)
     if found is None:
         return None
     open_idx, close_idx = found
@@ -188,6 +188,29 @@ def _merge_manifest(dst_port: str, port: str, manifest: dict) -> None:
     with open(path, "w") as f:
         json.dump(data, f, indent=2)
         f.write("\n")
+
+
+def _port_version(dst_port: str) -> str:
+    manifest = os.path.join(dst_port, "vcpkg.json")
+    if os.path.isfile(manifest):
+        with open(manifest, encoding="utf-8") as f:
+            data = json.load(f)
+        return next(data[key] for key in ("version", "version-semver", "version-date", "version-string") if key in data)
+    with open(os.path.join(dst_port, "CONTROL"), encoding="utf-8") as f:
+        return re.search(r"^Version:\s*(\S+)", f.read(), re.M).group(1)
+
+
+def _check_pin(dst_port: str, port: str, pin: str | None) -> None:
+    """vcpkg silently ignores version overrides for overlay ports."""
+    if not pin:
+        return
+    version = _port_version(dst_port)
+    if pin.partition("#")[0] != version.partition("#")[0]:
+        logger.error(
+            f"vcpkg_ports: extlibs pins '{port}' to {pin} but its overlay port builds {version}; "
+            f"overlays bypass the pin: set extlibs to {version} or change the overlay version."
+        )
+        raise RuntimeError(f"vcpkg_ports: port '{port}' pinned to {pin}, overlay builds {version}")
 
 
 def _materialize_baseline_port(vcpkg_root: str, baseline: str, port: str, dst_port: str) -> None:
@@ -324,6 +347,8 @@ def generate_overlay_ports(
         recipe_patches = spec.get("recipe_patches", [])
         if recipe_patches:
             _apply_recipe_patches(dst_port, port, recipe_patches, addon_vcpkg_path)
+
+        _check_pin(dst_port, port, getattr(app, "extlibs", {}).get(port))
 
         logger.info(f"vcpkg_ports: generated overlay for '{port}'")
 

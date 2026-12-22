@@ -27,6 +27,7 @@ from sbt.core import utils
 
 from sbt.vcpkg.triplets import detect_triplet
 from sbt.vcpkg.cross import build_overlay_triplet_with_flags, generate_pkgconfig_wrapper
+from sbt.vcpkg import cve as vcpkg_cve
 from sbt.vcpkg import licenses as vcpkg_licenses
 from sbt.vcpkg import sbom as vcpkg_sbom
 from sbt.vcpkg.manifest import (
@@ -448,6 +449,31 @@ def _execute_vcpkg_sbom():
     return 0
 
 
+def _execute_vcpkg_cve():
+    vcpkg_installed_path = os.path.join(vcpkg_build_path, "vcpkg_installed")
+    if not os.path.isdir(vcpkg_installed_path):
+        logger.error(f"vcpkg installed directory not found: {vcpkg_installed_path}")
+        logger.error("run 'make dep' first")
+        return 1
+
+    vcpkg_ports_path = os.path.join(os.path.dirname(vcpkg_bin_path), "ports")
+    output_path = os.path.join(builder.build_security_path, "cve.json")
+
+    components = vcpkg_cve.build_report(
+        vcpkg_sbom.read_installed_packages(vcpkg_installed_path, vcpkg_triplet),
+        (gen_overlay_path, sbt_vcpkg_addon_overlay_ports_path),
+        vcpkg_ports_path,
+    )
+    vcpkg_cve.print_report(components)
+    vcpkg_cve.dump_report(components, output_path)
+    logger.info(f"cve report written to {output_path}")
+
+    failed = [component for component in components if "error" in component]
+    for component in failed:
+        logger.error(f"cve lookup failed for {component['name']}: {component['error']}")
+    return 1 if failed else 0
+
+
 def _link_to_extlibs():
     downloaded_path = _vcpkg_installed_path()
     if os.path.exists(downloaded_path):
@@ -548,6 +574,11 @@ def sbom():
     sys.exit(_execute_vcpkg_sbom())
 
 
+def cve():
+    """Report published CVEs for all installed vcpkg ports."""
+    sys.exit(_execute_vcpkg_cve())
+
+
 if __name__ == "__main__":
     if "fetch" in sys.argv:
         fetch()
@@ -559,3 +590,5 @@ if __name__ == "__main__":
         licenses()
     elif "sbom" in sys.argv:
         sbom()
+    elif "cve" in sys.argv:
+        cve()

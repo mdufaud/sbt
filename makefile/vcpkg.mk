@@ -205,6 +205,12 @@ sbom: dep
 	$(QUIET) echo > /dev/null
 endif
 
+ifeq ($(MAKEARG_2), cve)
+VCPKG_ACTION := cve
+cve: dep
+	$(QUIET) echo > /dev/null
+endif
+
 ifeq ($(MAKEARG_2), install)
 VCPKG_ACTION :=
 install: vcpkg_deploy
