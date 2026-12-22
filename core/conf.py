@@ -111,6 +111,9 @@ _APP_CONF_SCOPES = frozenset(["test", "demo", "bench", "fuzz"])
 
 def _is_known_app_conf_attr(attr, modes):
     dash = attr.replace("_", "-")
+    # x86_64 keeps its underscore as a selector token
+    for machine in architectures.architectures:
+        dash = dash.replace(machine.replace("_", "-"), machine)
     parts = dash.split("-")
     while parts and parts[0] in _APP_CONF_SCOPES:
         parts.pop(0)
