@@ -3,8 +3,21 @@
 ###############################################################################
 
 import os
+import re
 import sys
 from os import getenv
+
+# semver.org 2.0.0
+SEMVER = re.compile(
+    r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+    r'(-(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(\.(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?'
+    r'(\+[0-9a-zA-Z-]+(\.[0-9a-zA-Z-]+)*)?'
+)
+
+def split_version(version):
+    precedence, _, build = version.partition('+')
+    numbers, _, prerelease = precedence.partition('-')
+    return numbers, prerelease, build
 
 def dedupe_keep_order(values):
     """Remove duplicates from *values* while preserving first-seen order."""

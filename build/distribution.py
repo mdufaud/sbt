@@ -17,6 +17,13 @@ def _copy_tree_if_exists(src, dst):
         os.makedirs(dst, exist_ok = True)
         shutil.copytree(src, dst, dirs_exist_ok = True)
 
+def _package_version(version, prerelease_mark, hyphen):
+    # '-' separates the package release in both formats
+    numbers, prerelease, build = utils.split_version(version)
+    prerelease = prerelease and prerelease_mark + prerelease
+    build = build and "+" + build
+    return numbers + (prerelease + build).replace("-", hyphen)
+
 SBOM_FILE = "sbom.cdx.json"
 
 def _get_sbom_path():
@@ -119,7 +126,8 @@ def create_apt_package(app, modules):
         fd.write("Architecture: {}\n".format(arch))
         if hasattr(app, "multi_architecture"):
             fd.write("Multi-Arch: {}\n".format(app.multi_architecture))
-        fd.write("Version: {}\n".format(app.version))
+        # dpkg sorts '~' before the release
+        fd.write("Version: {}\n".format(_package_version(app.version, "~", ".")))
         if dependencies:
             # System package versions live in a different ecosystem than the
             # vcpkg versions in app.extlibs — constraining them would make
@@ -183,7 +191,9 @@ def create_pacman_package(app, modules):
                 fd.write("# Contributor: {}\n".format(uploader))
             fd.write('\n')
             fd.write('pkgname={}\n'.format(app.name))
-            fd.write('pkgver={}\n'.format(app.version))
+            fd.write('_version={}\n'.format(app.version))
+            # vercmp sorts letters glued to the number before the release, digits after it
+            fd.write('pkgver={}\n'.format(_package_version(app.version, "pre.", "_")))
             fd.write('pkgrel={}\n'.format(1))
             fd.write('pkgdesc="{}"\n'.format(app.description))
             fd.write("arch=('{}')\n".format(architectures.get_pacman_arch(_b.build_machine)))
@@ -204,7 +214,7 @@ def create_pacman_package(app, modules):
                 fd.write('source=("{}")\n'.format(app.pacman_source))
             fd.write("sha512sums=('SKIP')\n\n")
             fd.write(('build() {{\n'
-                '\tcd "${{srcdir}}/${{pkgname}}-${{pkgver}}"\n'
+                '\tcd "${{srcdir}}/${{pkgname}}-${{_version}}"\n'
                 '\tmake fclean\n'
                 '\tmake modules={modules} asan={asan} static={static} '
                 'platform={platform} compiler={compiler} machine={machine} libc={libc} mode={mode} ')
@@ -226,7 +236,7 @@ def create_pacman_package(app, modules):
             fd.write('\n}\n')
             fd.write('\n')
             fd.write(('package() {{\n'
-                '\tcd "${{srcdir}}/${{pkgname}}-${{pkgver}}"\n'
+                '\tcd "${{srcdir}}/${{pkgname}}-${{_version}}"\n'
                 '\tmake install INSTALL_DESTDIR="${{pkgdir}}" INSTALL_PREFIX="/usr" INSTALL_NOCONFIRM=1 '
                 'static={static} platform={platform} compiler={compiler} machine={machine} libc={libc} mode={mode}\n'
             '}}\n').format(

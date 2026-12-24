@@ -173,9 +173,23 @@ apk_packages = {"openssl": "openssl", "curl": "libcurl", "zlib": "zlib", ...}
 
 ## `app.py` fields used by packaging
 
+A pre-release version is spelled for each target so that it sorts before its release:
+
+| Target | `version = "1.0.0-rc.1+b5"` |
+|--------|------|
+| archive and directory names, SBOM component version, `PKGBUILD` `_version` | `1.0.0-rc.1+b5` |
+| shared libraries (`libbase.so.1.0.0`) | `1.0.0` |
+| `DEBIAN/control` `Version` | `1.0.0~rc.1+b5` |
+| `PKGBUILD` `pkgver` | `1.0.0pre.rc.1+b5` |
+
+The package fields accept no `-` inside the identifiers: it becomes `.` (apt) or `_` (pacman).
+Between two pre-releases, `vercmp` ranks a number above a word where Semantic Versioning does the opposite: `alpha.1` sorts after `alpha.beta` for pacman.
+
+`version` follows Semantic Versioning 2.0.0: a number with a leading zero (`01.2.3`, `2024.01.05`) is refused.
+
 ```python
 name        = "myapp"
-version     = "1.0.0"
+version     = "1.0.0"                   # semantic version: x.y.z[-prerelease][+build]
 description = "My application"
 maintainers = ["Name <email>"]          # first = Maintainer, rest = Uploaders
 contributors = ["Name <email>"]         # PKGBUILD # Contributor lines
@@ -193,6 +207,6 @@ apt_packages    = {"libfmt": "libfmt-dev", ...}
 pacman_packages = {"libfmt": "fmt", ...}
 apk_packages    = {"libfmt": "fmt", ...}     # Alpine runtime packages (docker dist)
 
-# optional: pacman source= line
-pacman_source = "https://github.com/org/repo/archive/v${pkgver}.tar.gz"
+# optional: pacman source= line, unpacked as <name>-<version>; ${_version} is the version above, ${pkgver} its pacman spelling
+pacman_source = "https://github.com/org/repo/archive/v${_version}.tar.gz"
 ```

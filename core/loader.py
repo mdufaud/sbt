@@ -142,9 +142,9 @@ def _validate_app(app, project_root=None):
     if not isinstance(getattr(app, 'modules', None), dict):
         raise ValueError("app.py: 'modules' dict is required")
     version = getattr(app, 'version', None)
-    if not version or not re.match(r'^\d+\.\d+\.\d+$', str(version)):
+    if not version or not utils.SEMVER.fullmatch(str(version)):
         raise ValueError(
-            f"app.py: 'version' must be in 'x.y.z' format (got: {version!r})"
+            f"app.py: 'version' must be a semantic version, x.y.z[-prerelease][+build] (got: {version!r})"
         )
 
 

@@ -316,7 +316,7 @@ base_env.Prepend(
 )
 
 if compiler != "mingw" and compiler != "ndk" and not builder.is_msys():
-    base_env.Replace(SHLIBVERSION = app.version)
+    base_env.Replace(SHLIBVERSION = build_utils.split_version(app.version)[0])
 
 ###############################################################################
 # General app configurations
