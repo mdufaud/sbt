@@ -16,6 +16,7 @@ Public API (methods available in module scons.py scripts):
   env.build_demos(srcs, **kwargs)
   env.build_cpp_modules(src, **kwargs)
   env.build_header(src, test=False)
+  env.build_config_header(template, header, replacements)
   env.export_test(includes=[], resources=[])
   env.copy_into_build(src, dst)
   env.file_basename(path)
@@ -404,8 +405,7 @@ def _add_program_depends(env, program_closure, static_libs, ctx):
         return
     if any(build_modules_util.is_dev_module(ctx.build_modules.get(dep, {})) for dep in program_closure):
         env_factory.link_dev_libs(env)
-    env.AppendUnique(CPPPATH=[os_path.join(builder.build_modules_path, dep, "include")
-                              for dep in program_closure if not build_modules_util.is_external_depend(dep)])
+    env.AppendUnique(CPPPATH=env_factory.depends_include_dirs(program_closure, ctx))
     for dep in program_closure:
         dep_conf = ctx.build_modules.get(dep, {})
         env.AppendUnique(
@@ -704,6 +704,23 @@ def _build_header(self, src, ctx, test=False):
     return scons_pch.build_header(test_env, src, ctx, test=True)
 
 
+def _build_config_header(self, template, header, replacements, ctx):
+    module_name = self['APP_MODULE_NAME']
+    include_dir = os_path.join(builder.build_path, "generated", module_name)
+    nodes = self.Substfile(
+        os_path.join(include_dir, header),
+        os_path.join(builder.build_modules_path, module_name, template),
+        SUBST_DICT=replacements,
+    )
+    staged_root = builder.build_dev_path if _is_dev(self) else builder.build_path
+    staged = self.InstallAs(os_path.join(staged_root, "include", header), nodes[0])
+    if _is_dev(self):
+        ctx.state.dev_resources.setdefault(module_name, []).extend(node.abspath for node in staged)
+    ctx.state.config_header_dirs[module_name] = include_dir
+    self.AppendUnique(CPPPATH=[include_dir])
+    return nodes
+
+
 def _build_cpp_modules_method(self, src, ctx, **kwargs):
     owner_module_name = self['APP_MODULE_NAME']
     if not builder.is_cpp_modules:
@@ -943,6 +960,9 @@ def register_methods(base_env, ctx):
     def build_header(self, src, test=False):
         return _build_header(self, src, ctx, test=test)
 
+    def build_config_header(self, template, header, replacements):
+        return _build_config_header(self, template, header, replacements, ctx)
+
     def export_test(self, includes=[], resources=[]):
         return _export_test(self, includes, resources, ctx)
 
@@ -991,6 +1011,7 @@ def register_methods(base_env, ctx):
     base_env.AddMethod(build_demos, "build_demos")
     base_env.AddMethod(build_cpp_modules, "build_cpp_modules")
     base_env.AddMethod(build_header, "build_header")
+    base_env.AddMethod(build_config_header, "build_config_header")
     base_env.AddMethod(export_test, "export_test")
     base_env.AddMethod(copy_into_build, "copy_into_build")
     base_env.AddMethod(file_basename, "file_basename")

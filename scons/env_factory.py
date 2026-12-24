@@ -99,6 +99,15 @@ def link_dev_libs(env):
     env.PrependUnique(LINKFLAGS=[f"-L{builder.build_dev_lib_path}"])
 
 
+def depends_include_dirs(depends, ctx):
+    dirs = [
+        os_path.join(builder.build_modules_path, dep, "include")
+        for dep in depends
+        if not build_modules_util.is_external_depend(dep)
+    ]
+    return dirs + [ctx.state.config_header_dirs[dep] for dep in depends if dep in ctx.state.config_header_dirs]
+
+
 def create_module_env(conf, ctx,
                       depends=None,
                       do_inherit_depends_defines=False,
@@ -179,11 +188,7 @@ def create_module_env(conf, ctx,
     # each module sees exactly its declared dependencies' headers,
     # deterministically ordered, without leaking includes between unrelated modules.
     cpppath = [os_path.join(builder.build_modules_path, modname, "include")]
-    cpppath += [
-        os_path.join(builder.build_modules_path, dep, "include")
-        for dep in ordered_depends
-        if not build_modules_util.is_external_depend(dep)
-    ]
+    cpppath += depends_include_dirs(ordered_depends, ctx)
 
     # --- Clone and configure environment ---
     env = ctx.base_env.Clone()

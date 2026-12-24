@@ -24,6 +24,7 @@ class BuildState:
 
         # Test infrastructure shared between modules
         self.exported_test_includes = {}
+        self.config_header_dirs = {}       # module_name -> include dir holding its generated headers
         self.exported_test_headers = {}  # module_name -> {header path in test-include: exported dir}
         self.deferred_program_links = []   # (program env, program depends closure, static_libs)
         self.dev_resources = {}            # dev module name -> installed resource paths

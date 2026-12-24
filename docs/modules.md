@@ -355,12 +355,29 @@ The public SBT API is the same for GCC and Clang. The backend is selected automa
 |--------|-------------|
 | `env.copy_into_build(src, dst)` | Copy files into build directory |
 | `env.git_clone(url, branch, dest)` | Clone a git repo |
+| `env.build_config_header(template, header, replacements)` | Generate a header from a module template, see below |
 | `env.build_replace(patterns, replacements)` | Replace strings in build files |
 | `env.file_replace(path, replacements)` | Replace strings in a file |
 | `env.find_in_file(path, string)` | Search for string in file |
 | `env.file_basename(path)` | Extract filename without extension |
 | `env.filter_files(files, filter_list)` | Filter out files by name |
 | `env.create_module_env(**kwargs)` | Create a sub-environment from current module config |
+
+#### Generated headers
+
+`build_config_header` fills a template of the module with values known at build time (version, enabled features):
+
+```cpp
+// modules/base/config.hpp.in
+#define BASE_VERSION "@VERSION@"
+```
+
+```python
+# modules/base/scons.py, before build_lib
+env.build_config_header("config.hpp.in", "base/config.hpp", {"@VERSION@": env.app().version})
+```
+
+The module and the modules depending on it include `<base/config.hpp>`. The header is also copied to `build/include`, so installed packages and sbt dependents get the same values, unlike a `defines` entry. A changed value rebuilds only the sources including the header. Keep the template out of `include/`, which is copied as is; `$` in a value is a SCons variable, write `$$`.
 
 ### Builder object
 
@@ -524,7 +541,8 @@ build/<machine>-<platform>-<libc>/<compiler>-<version>/<mode>/<static|dynamic>/
 ├── lib/           # Libraries (.so/.a/.dll)
 ├── bin/           # Binaries
 ├── demo/          # Demo executables
-├── include/       # Copied public headers
+├── include/       # Copied and generated public headers
+├── generated/     # Headers of build_config_header, one include dir per module
 ├── test/bin/      # Test binaries
 ├── export/        # Test resources grouped by provider module
 ├── obj/           # Intermediate object files
