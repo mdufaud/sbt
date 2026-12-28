@@ -66,7 +66,7 @@ sudo pacman -S gradle
 | `ANDROID_NDK_PATH` | _(none)_ | **yes** | Path to NDK (e.g. `/path/to/android-sdk/ndk/28.0.13004108`) |
 | `ANDROID_SDK_PATH` | _(none)_ | for APKs | Path to SDK root, passed to Gradle as `ANDROID_HOME` and `ANDROID_SDK_ROOT` |
 | `JAVA_HOME` | _(auto-detected)_ | if multiple JDKs | JDK 17+ for Gradle |
-| `ANDROID_API` | `24` | no | Minimum Android API level |
+| `ANDROID_API` | `24` | no | Minimum Android API level, also of the vcpkg libraries: changing it rebuilds them |
 
 ```bash
 # Add to .bashrc / .zshrc

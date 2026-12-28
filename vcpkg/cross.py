@@ -337,13 +337,12 @@ def build_overlay_triplet_with_flags(app, vcpkg_triplet: str, vcpkg_build_path: 
     if is_android:
         ndk_root = builder.get_ndk_root()
         api_level = builder.get_ndk_api_level()
-        ndk_abi = architectures.get_ndk_abi(builder.build_machine)
         ndk_toolchain = _posix(os.path.join(ndk_root, "build", "cmake", "android.toolchain.cmake"))
         lines += [
             "# Android NDK toolchain",
             f'set(VCPKG_CHAINLOAD_TOOLCHAIN_FILE "{ndk_toolchain}")',
-            f'set(ANDROID_ABI "{ndk_abi}")',
-            f'set(ANDROID_PLATFORM android-{api_level})',
+            # a triplet variable never reaches the port's cmake: the NDK would fall back to its lowest API
+            f'list(APPEND VCPKG_CMAKE_CONFIGURE_OPTIONS "-DANDROID_PLATFORM=android-{api_level}")',
             "",
         ]
 
